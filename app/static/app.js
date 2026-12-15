@@ -4,10 +4,14 @@
   const POLL_INTERVAL_MS = 5000;
   const MAX_BARS = 30;
   const LOGS_LIMIT = 50;
+  const DEFAULT_INTERVAL_SECONDS = 600;
+  const MIN_INTERVAL_MINUTES = 10;
+  const MAX_INTERVAL_MINUTES = 1440;
+  const INTERVAL_STEP_MINUTES = 10;
 
   const state = {
     checks: [],
-    selectedIntervalSeconds: 60,
+    selectedIntervalSeconds: DEFAULT_INTERVAL_SECONDS,
     isCustomInterval: false,
     isFetching: false,
     isSubmitting: false,
@@ -151,6 +155,7 @@
   function formatInterval(seconds) {
     if (!Number.isFinite(seconds)) return "—";
     if (seconds < 60) return `${seconds}s`;
+    if (seconds === 86400) return "24h";
     if (seconds % 86400 === 0) return `${seconds / 86400}d`;
     if (seconds % 3600 === 0) return `${seconds / 3600}h`;
     if (seconds % 60 === 0) return `${seconds / 60}m`;
@@ -882,7 +887,7 @@
     } else {
       state.isCustomInterval = false;
       state.selectedIntervalSeconds = Number(secondsOrCustom);
-      els.checkIntervalCustom.value = String(secondsOrCustom);
+      els.checkIntervalCustom.value = String(Math.round(state.selectedIntervalSeconds / 60));
       els.customIntervalWrap.classList.add("hidden");
     }
   }
@@ -898,9 +903,7 @@
     const method = els.checkMethod.value;
     const expectedStatus = Number.parseInt(els.checkExpectedStatus.value, 10);
     const timeoutSeconds = Number.parseInt(els.checkTimeout.value, 10);
-    const intervalSeconds = state.isCustomInterval
-      ? Number.parseInt(els.checkIntervalCustom.value, 10)
-      : state.selectedIntervalSeconds;
+    let intervalSeconds;
 
     if (!name) {
       showFormError("Name is required.");
@@ -912,10 +915,34 @@
       els.checkUrl.focus();
       return;
     }
-    if (!Number.isInteger(intervalSeconds) || intervalSeconds < 15 || intervalSeconds > 86400) {
-      showFormError("Check interval must be between 15 and 86400 seconds.");
-      if (state.isCustomInterval) els.checkIntervalCustom.focus();
-      return;
+    if (state.isCustomInterval) {
+      const rawMinutes = els.checkIntervalCustom.value.trim();
+      const customMinutes = /^\d+$/.test(rawMinutes) ? Number(rawMinutes) : Number.NaN;
+      if (
+        !Number.isInteger(customMinutes) ||
+        customMinutes < MIN_INTERVAL_MINUTES ||
+        customMinutes > MAX_INTERVAL_MINUTES ||
+        customMinutes % INTERVAL_STEP_MINUTES !== 0
+      ) {
+        showFormError(
+          `Check interval must be in ${INTERVAL_STEP_MINUTES}-minute increments between ${MIN_INTERVAL_MINUTES} and ${MAX_INTERVAL_MINUTES} minutes (24h).`
+        );
+        els.checkIntervalCustom.focus();
+        return;
+      }
+      intervalSeconds = customMinutes * 60;
+    } else {
+      intervalSeconds = state.selectedIntervalSeconds;
+      if (
+        !Number.isInteger(intervalSeconds) ||
+        intervalSeconds < MIN_INTERVAL_MINUTES * 60 ||
+        intervalSeconds > MAX_INTERVAL_MINUTES * 60
+      ) {
+        showFormError(
+          `Check interval must be between ${MIN_INTERVAL_MINUTES} and ${MAX_INTERVAL_MINUTES} minutes (24h).`
+        );
+        return;
+      }
     }
     if (!Number.isInteger(expectedStatus) || expectedStatus < 100 || expectedStatus > 599) {
       showFormError("Expected status must be an HTTP status code between 100 and 599.");
