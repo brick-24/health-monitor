@@ -1,0 +1,22 @@
+[Unit]
+Description=Health Check Remote Ping Worker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/health-check
+Environment=PYTHONUNBUFFERED=1
+Environment=API_BASE_URL=https://YOUR-CLOUD-RUN-URL
+Environment=WORKER_API_KEY=CHANGE_ME
+# Use 5-15 for low-latency checks, or 600 to stay within Neon Free Tier's 100 CU-hr/month auto-suspend budget
+Environment=WORKER_POLL_SECONDS=5
+ExecStart=/opt/health-check/.venv/bin/python -m app.worker
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
