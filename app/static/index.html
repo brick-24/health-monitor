@@ -4,18 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PulseWatch — Health Check Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%278%27%20fill%3D%27%233B4FC4%27/%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%276%27%20fill%3D%27%23D9E552%27/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=TikTok+Sans:opsz,slnt,wght@12..36,-6..0,300..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <div class="topbar-wrap">
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
           <span class="brand-pulse"></span>
         </div>
-        <div>
+        <div class="brand-text">
           <h1 class="brand-title">PulseWatch</h1>
-          <p class="brand-subtitle">Endpoint uptime &amp; latency monitor</p>
+          <span class="brand-handle">@pulsewatch</span>
         </div>
       </div>
 
@@ -34,156 +38,185 @@
         </button>
       </div>
     </header>
+  </div>
 
+  <div class="app-shell">
     <main class="main-content">
-      <!-- Top Summary Metrics Row -->
+      <!-- Hero & Add Health Check Form -->
+      <section class="hero-panel grid-surface">
+        <div class="hero-header">
+          <span class="kicker">Health check monitor</span>
+          <h2 class="hero-title">Keep your endpoints <span class="hl-word">always up.</span></h2>
+          <p class="hero-subtitle">Monitor HTTP/HTTPS endpoints on a fixed schedule with live uptime telemetry.</p>
+          <svg class="deco deco-star" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 3C18.8 12.2 23.8 17.2 33 18C23.8 18.8 18.8 23.8 18 33C17.2 23.8 12.2 18.8 3 18C12.2 17.2 17.2 12.2 18 3Z"></path>
+          </svg>
+          <svg class="deco deco-squiggle" width="44" height="28" viewBox="0 0 44 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 18C7.5 6 13.5 6 17.5 15C21.5 24 27.5 24 31.5 13C34.5 6 38.5 7 41 13"></path>
+          </svg>
+        </div>
+
+        <section class="form-card panel add-panel" aria-labelledby="addCheckHeading">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title" id="addCheckHeading">Add Health Check</h3>
+              <p class="panel-subtitle">Monitor HTTP/HTTPS endpoints on a fixed schedule</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="toggleFormBtn" aria-expanded="true" aria-controls="addCheckForm">
+              Collapse
+            </button>
+          </div>
+
+          <form id="addCheckForm" class="check-form" novalidate>
+            <div class="alert-banner alert-banner--error annot-box annot-box--danger hidden" id="formErrorBanner" role="alert">
+              <span class="annot-corner annot-corner--tl" aria-hidden="true"></span>
+              <span class="annot-corner annot-corner--tr" aria-hidden="true"></span>
+              <span class="annot-corner annot-corner--bl" aria-hidden="true"></span>
+              <span class="annot-corner annot-corner--br" aria-hidden="true"></span>
+              <span class="alert-message" id="formErrorMessage"></span>
+              <button type="button" class="alert-dismiss" id="formErrorDismiss" aria-label="Dismiss form error">&times;</button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-field form-field--name">
+                <label for="checkName">Name</label>
+                <input
+                  type="text"
+                  id="checkName"
+                  name="name"
+                  placeholder="Production API"
+                  maxlength="120"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="form-field form-field--url">
+                <label for="checkUrl">Endpoint URL</label>
+                <input
+                  type="url"
+                  id="checkUrl"
+                  name="url"
+                  placeholder="https://api.example.com/health"
+                  required
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="form-field form-field--method">
+                <label for="checkMethod">Method</label>
+                <select id="checkMethod" name="method">
+                  <option value="GET" selected>GET</option>
+                  <option value="HEAD">HEAD</option>
+                </select>
+              </div>
+
+              <div class="form-field form-field--status">
+                <label for="checkExpectedStatus">Expected Status</label>
+                <input
+                  type="number"
+                  id="checkExpectedStatus"
+                  name="expected_status"
+                  value="200"
+                  min="100"
+                  max="599"
+                  required
+                />
+              </div>
+
+              <div class="form-field form-field--timeout">
+                <label for="checkTimeout">Timeout (s)</label>
+                <input
+                  type="number"
+                  id="checkTimeout"
+                  name="timeout_seconds"
+                  value="10"
+                  min="1"
+                  max="30"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-interval-row">
+              <div class="interval-control">
+                <span class="interval-label">Check Interval</span>
+                <div class="preset-group" id="intervalPresets" role="group" aria-label="Interval presets">
+                  <button type="button" class="preset-chip is-selected" data-seconds="600">10m</button>
+                  <button type="button" class="preset-chip" data-seconds="1200">20m</button>
+                  <button type="button" class="preset-chip" data-seconds="1800">30m</button>
+                  <button type="button" class="preset-chip" data-seconds="3600">1h</button>
+                  <button type="button" class="preset-chip" data-seconds="7200">2h</button>
+                  <button type="button" class="preset-chip" data-seconds="21600">6h</button>
+                  <button type="button" class="preset-chip" data-seconds="86400">24h</button>
+                  <button type="button" class="preset-chip" data-seconds="custom" id="customIntervalBtn">Custom</button>
+                </div>
+                <div class="custom-interval-wrap hidden" id="customIntervalWrap">
+                  <label for="checkIntervalCustom" class="sr-only">Custom interval in minutes (10-minute increments)</label>
+                  <input
+                    type="number"
+                    id="checkIntervalCustom"
+                    name="interval_minutes"
+                    value="10"
+                    min="10"
+                    max="1440"
+                    step="10"
+                    aria-describedby="intervalHint"
+                  />
+                  <span class="input-suffix" id="intervalHint">min (10–1440, step 10)</span>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="submitCheckBtn">
+                  <span class="btn-spinner hidden" id="submitSpinner" aria-hidden="true"></span>
+                  <span id="submitBtnText">Add Health Check</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <!-- Global fetch error banner (if /api/checks fails) -->
+      <div class="alert-banner alert-banner--error annot-box annot-box--danger hidden" id="globalErrorBanner" role="alert">
+        <span class="annot-corner annot-corner--tl" aria-hidden="true"></span>
+        <span class="annot-corner annot-corner--tr" aria-hidden="true"></span>
+        <span class="annot-corner annot-corner--bl" aria-hidden="true"></span>
+        <span class="annot-corner annot-corner--br" aria-hidden="true"></span>
+        <span class="alert-message" id="globalErrorMessage"></span>
+        <button type="button" class="alert-dismiss" id="globalErrorDismiss" aria-label="Dismiss error">&times;</button>
+      </div>
+
+      <!-- Summary Metrics Row -->
       <section class="metrics-grid" aria-label="Summary metrics">
-        <article class="metric-card">
+        <article class="metric-card metric-card--total">
+          <span class="metric-wave" aria-hidden="true"></span>
           <span class="metric-label">Total Checks</span>
           <strong class="metric-value" id="metricTotal">0</strong>
         </article>
         <article class="metric-card metric-card--up">
+          <span class="metric-wave" aria-hidden="true"></span>
           <span class="metric-label">Operational</span>
           <strong class="metric-value" id="metricOperational">0</strong>
         </article>
         <article class="metric-card metric-card--down">
+          <span class="metric-wave" aria-hidden="true"></span>
           <span class="metric-label">Down</span>
           <strong class="metric-value" id="metricDown">0</strong>
         </article>
         <article class="metric-card metric-card--paused">
+          <span class="metric-wave" aria-hidden="true"></span>
           <span class="metric-label">Paused</span>
           <strong class="metric-value" id="metricPaused">0</strong>
         </article>
       </section>
 
-      <!-- Global fetch error banner (if /api/checks fails) -->
-      <div class="alert-banner alert-banner--error hidden" id="globalErrorBanner" role="alert">
-        <span class="alert-message" id="globalErrorMessage"></span>
-        <button type="button" class="alert-dismiss" id="globalErrorDismiss" aria-label="Dismiss error">&times;</button>
-      </div>
-
-      <!-- Add Health Check Form -->
-      <section class="panel add-panel" aria-labelledby="addCheckHeading">
-        <div class="panel-header">
-          <div>
-            <h2 class="panel-title" id="addCheckHeading">Add Health Check</h2>
-            <p class="panel-subtitle">Monitor HTTP/HTTPS endpoints on a fixed schedule</p>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="toggleFormBtn" aria-expanded="true" aria-controls="addCheckForm">
-            Collapse
-          </button>
-        </div>
-
-        <form id="addCheckForm" class="check-form" novalidate>
-          <div class="alert-banner alert-banner--error hidden" id="formErrorBanner" role="alert">
-            <span class="alert-message" id="formErrorMessage"></span>
-            <button type="button" class="alert-dismiss" id="formErrorDismiss" aria-label="Dismiss form error">&times;</button>
-          </div>
-
-          <div class="form-grid">
-            <div class="form-field form-field--name">
-              <label for="checkName">Name</label>
-              <input
-                type="text"
-                id="checkName"
-                name="name"
-                placeholder="Production API"
-                maxlength="120"
-                required
-                autocomplete="off"
-              />
-            </div>
-
-            <div class="form-field form-field--url">
-              <label for="checkUrl">Endpoint URL</label>
-              <input
-                type="url"
-                id="checkUrl"
-                name="url"
-                placeholder="https://api.example.com/health"
-                required
-                autocomplete="off"
-              />
-            </div>
-
-            <div class="form-field form-field--method">
-              <label for="checkMethod">Method</label>
-              <select id="checkMethod" name="method">
-                <option value="GET" selected>GET</option>
-                <option value="HEAD">HEAD</option>
-              </select>
-            </div>
-
-            <div class="form-field form-field--status">
-              <label for="checkExpectedStatus">Expected Status</label>
-              <input
-                type="number"
-                id="checkExpectedStatus"
-                name="expected_status"
-                value="200"
-                min="100"
-                max="599"
-                required
-              />
-            </div>
-
-            <div class="form-field form-field--timeout">
-              <label for="checkTimeout">Timeout (s)</label>
-              <input
-                type="number"
-                id="checkTimeout"
-                name="timeout_seconds"
-                value="10"
-                min="1"
-                max="30"
-                required
-              />
-            </div>
-          </div>
-
-          <div class="form-interval-row">
-            <div class="interval-control">
-              <span class="interval-label">Check Interval</span>
-              <div class="preset-group" id="intervalPresets" role="group" aria-label="Interval presets">
-                <button type="button" class="preset-chip is-selected" data-seconds="600">10m</button>
-                <button type="button" class="preset-chip" data-seconds="1200">20m</button>
-                <button type="button" class="preset-chip" data-seconds="1800">30m</button>
-                <button type="button" class="preset-chip" data-seconds="3600">1h</button>
-                <button type="button" class="preset-chip" data-seconds="7200">2h</button>
-                <button type="button" class="preset-chip" data-seconds="21600">6h</button>
-                <button type="button" class="preset-chip" data-seconds="86400">24h</button>
-                <button type="button" class="preset-chip" data-seconds="custom" id="customIntervalBtn">Custom</button>
-              </div>
-              <div class="custom-interval-wrap hidden" id="customIntervalWrap">
-                <label for="checkIntervalCustom" class="sr-only">Custom interval in minutes (10-minute increments)</label>
-                <input
-                  type="number"
-                  id="checkIntervalCustom"
-                  name="interval_minutes"
-                  value="10"
-                  min="10"
-                  max="1440"
-                  step="10"
-                  aria-describedby="intervalHint"
-                />
-                <span class="input-suffix" id="intervalHint">min (10–1440, step 10)</span>
-              </div>
-            </div>
-
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary" id="submitCheckBtn">
-                <span class="btn-spinner hidden" id="submitSpinner" aria-hidden="true"></span>
-                <span id="submitBtnText">Add Health Check</span>
-              </button>
-            </div>
-          </div>
-        </form>
-      </section>
-
       <!-- Health Checks List -->
       <section class="checks-section" aria-labelledby="checksListHeading">
         <div class="section-header">
-          <h2 class="section-title" id="checksListHeading">Monitored Endpoints</h2>
+          <span class="kicker">Live telemetry</span>
+          <h2 class="section-title" id="checksListHeading">See how your endpoints <span class="hl-word">perform.</span></h2>
           <span class="section-count" id="checksCountLabel">0 endpoints</span>
         </div>
 
@@ -195,6 +228,8 @@
       </section>
     </main>
   </div>
+
+  <footer class="site-footer">PulseWatch · Endpoint Health Monitor</footer>
 
   <!-- Shared floating tooltip for uptime bars -->
   <div id="barTooltip" class="bar-tooltip hidden" role="tooltip"></div>
