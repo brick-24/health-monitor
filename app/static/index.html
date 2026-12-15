@@ -145,27 +145,28 @@
             <div class="interval-control">
               <span class="interval-label">Check Interval</span>
               <div class="preset-group" id="intervalPresets" role="group" aria-label="Interval presets">
-                <button type="button" class="preset-chip" data-seconds="15">15s</button>
-                <button type="button" class="preset-chip" data-seconds="30">30s</button>
-                <button type="button" class="preset-chip is-selected" data-seconds="60">1m</button>
-                <button type="button" class="preset-chip" data-seconds="300">5m</button>
-                <button type="button" class="preset-chip" data-seconds="900">15m</button>
+                <button type="button" class="preset-chip is-selected" data-seconds="600">10m</button>
+                <button type="button" class="preset-chip" data-seconds="1200">20m</button>
+                <button type="button" class="preset-chip" data-seconds="1800">30m</button>
                 <button type="button" class="preset-chip" data-seconds="3600">1h</button>
+                <button type="button" class="preset-chip" data-seconds="7200">2h</button>
+                <button type="button" class="preset-chip" data-seconds="21600">6h</button>
                 <button type="button" class="preset-chip" data-seconds="86400">24h</button>
                 <button type="button" class="preset-chip" data-seconds="custom" id="customIntervalBtn">Custom</button>
               </div>
               <div class="custom-interval-wrap hidden" id="customIntervalWrap">
-                <label for="checkIntervalCustom" class="sr-only">Custom interval in seconds</label>
+                <label for="checkIntervalCustom" class="sr-only">Custom interval in minutes (10-minute increments)</label>
                 <input
                   type="number"
                   id="checkIntervalCustom"
-                  name="interval_seconds"
-                  value="60"
-                  min="15"
-                  max="86400"
+                  name="interval_minutes"
+                  value="10"
+                  min="10"
+                  max="1440"
+                  step="10"
                   aria-describedby="intervalHint"
                 />
-                <span class="input-suffix" id="intervalHint">sec (15–86400)</span>
+                <span class="input-suffix" id="intervalHint">min (10–1440, step 10)</span>
               </div>
             </div>
 
