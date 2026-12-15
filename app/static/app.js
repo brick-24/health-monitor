@@ -79,6 +79,47 @@
     return node;
   }
 
+  function appendCornerHandles(node) {
+    for (const pos of ["tl", "tr", "bl", "br"]) {
+      const handle = el("span", `annot-corner annot-corner--${pos}`);
+      handle.setAttribute("aria-hidden", "true");
+      node.appendChild(handle);
+    }
+    return node;
+  }
+
+  function buildStarburstSvg() {
+    const svgNs = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("class", "deco deco-starburst");
+    svg.setAttribute("viewBox", "0 0 40 40");
+    svg.setAttribute("width", "40");
+    svg.setAttribute("height", "40");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    const rayCount = 10;
+    const cx = 20;
+    const cy = 20;
+    const rInner = 5;
+
+    for (let i = 0; i < rayCount; i += 1) {
+      const angle = (i * Math.PI * 2) / rayCount - Math.PI / 2;
+      const rOuter = i % 2 === 0 ? 17.5 : 12.5;
+      const line = document.createElementNS(svgNs, "line");
+      line.setAttribute("x1", (cx + rInner * Math.cos(angle)).toFixed(2));
+      line.setAttribute("y1", (cy + rInner * Math.sin(angle)).toFixed(2));
+      line.setAttribute("x2", (cx + rOuter * Math.cos(angle)).toFixed(2));
+      line.setAttribute("y2", (cy + rOuter * Math.sin(angle)).toFixed(2));
+      svg.appendChild(line);
+    }
+
+    return svg;
+  }
+
   function isSafeHttpUrl(rawUrl) {
     if (typeof rawUrl !== "string") {
       return false;
@@ -528,26 +569,41 @@
     titleRow.appendChild(el("span", `status-pill ${statusMeta.cls}`, statusMeta.label));
     identity.appendChild(titleRow);
 
-    const urlRow = el("div", "check-url-row");
-    urlRow.appendChild(el("span", "method-badge", check.method || "GET"));
-    urlRow.appendChild(
-      el("span", "meta-badge", `Every ${formatInterval(check.interval_seconds)}`)
-    );
-    urlRow.appendChild(
-      el("span", "meta-badge", `Expect ${check.expected_status}`)
-    );
+    const urlBox = el("div", "annot-box check-url-box");
+    appendCornerHandles(urlBox);
 
-    if (isSafeHttpUrl(check.url)) {
+    const urlMain = el("div", "check-url-main");
+    const safeUrl = isSafeHttpUrl(check.url);
+    if (safeUrl) {
       const link = el("a", "check-url-link", check.url);
       link.href = check.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      urlRow.appendChild(link);
+      urlMain.appendChild(link);
     } else {
-      urlRow.appendChild(el("span", "check-url-text", check.url));
+      urlMain.appendChild(el("span", "check-url-text", check.url));
+    }
+    urlBox.appendChild(urlMain);
+
+    const urlMeta = el("div", "check-url-meta");
+    urlMeta.appendChild(el("span", "method-badge", check.method || "GET"));
+    urlMeta.appendChild(
+      el("span", "meta-badge", `Every ${formatInterval(check.interval_seconds)}`)
+    );
+    urlMeta.appendChild(
+      el("span", "meta-badge", `Expect ${check.expected_status}`)
+    );
+
+    if (safeUrl) {
+      const openLink = el("a", "check-open-link", "Open");
+      openLink.href = check.url;
+      openLink.target = "_blank";
+      openLink.rel = "noopener noreferrer";
+      urlMeta.appendChild(openLink);
     }
 
-    identity.appendChild(urlRow);
+    urlBox.appendChild(urlMeta);
+    identity.appendChild(urlBox);
     top.appendChild(identity);
 
     // Action Buttons
@@ -627,7 +683,13 @@
 
     // Optional Error Banner inside Card when Down with an Error
     if (check.last_status === "down" && check.last_error) {
-      card.appendChild(el("div", "check-error-note", check.last_error));
+      const errorNote = el(
+        "div",
+        "check-error-note annot-box annot-box--danger",
+        check.last_error
+      );
+      appendCornerHandles(errorNote);
+      card.appendChild(errorNote);
     }
 
     // 30-bar Visual Uptime History Strip
@@ -692,15 +754,19 @@
     container.replaceChildren();
 
     if (state.checks.length === 0) {
-      const empty = el("div", "empty-state");
-      empty.appendChild(el("p", "empty-title", "No health checks configured yet"));
-      empty.appendChild(
+      const empty = el("div", "empty-state grid-surface");
+      const box = el("div", "annot-box empty-annot");
+      appendCornerHandles(box);
+      box.appendChild(buildStarburstSvg());
+      box.appendChild(el("p", "empty-title", "No health checks configured yet"));
+      box.appendChild(
         el(
           "p",
           "empty-subtitle",
           "Add an endpoint above to start monitoring uptime, status codes, and response latency."
         )
       );
+      empty.appendChild(box);
       container.appendChild(empty);
       return;
     }
