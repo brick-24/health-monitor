@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+_ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(_ENV_FILE, override=False)
 
 
 def _parse_bool(value: str | None, default: bool) -> bool:
@@ -42,11 +48,18 @@ class Settings:
     max_history_per_check: int
     allow_private_urls: bool
     api_base_url: str
+    database_url_unpooled: str | None = None
 
 
 def get_settings() -> Settings:
     """Read current environment settings on each call."""
     raw_db_url = os.getenv("DATABASE_URL") or "sqlite:///./healthcheck.db"
+    raw_unpooled = os.getenv("DATABASE_URL_UNPOOLED")
+    database_url_unpooled = (
+        _normalize_database_url(raw_unpooled)
+        if raw_unpooled and raw_unpooled.strip()
+        else None
+    )
     return Settings(
         database_url=_normalize_database_url(raw_db_url),
         run_embedded_worker=_parse_bool(os.getenv("RUN_EMBEDDED_WORKER"), True),
@@ -55,4 +68,5 @@ def get_settings() -> Settings:
         max_history_per_check=_parse_int(os.getenv("MAX_HISTORY_PER_CHECK"), 50),
         allow_private_urls=_parse_bool(os.getenv("ALLOW_PRIVATE_URLS"), False),
         api_base_url=(os.getenv("API_BASE_URL") or "http://127.0.0.1:8000").rstrip("/"),
+        database_url_unpooled=database_url_unpooled,
     )

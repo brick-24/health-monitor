@@ -22,6 +22,7 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Isolate SQLite DB, worker settings, and DNS resolution per test."""
     db_file = tmp_path / "test.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_file}")
+    monkeypatch.delenv("DATABASE_URL_UNPOOLED", raising=False)
     monkeypatch.setenv("RUN_EMBEDDED_WORKER", "false")
     monkeypatch.setenv("WORKER_API_KEY", "test-worker-key")
     monkeypatch.setenv("ALLOW_PRIVATE_URLS", "false")
@@ -377,3 +378,57 @@ def test_neon_postgres_url_and_engine_config(monkeypatch: pytest.MonkeyPatch):
         assert captured["kwargs"]["connect_args"] == {"prepare_threshold": None}
     finally:
         engine.dispose()
+
+
+def test_init_db_uses_unpooled_url_for_postgres(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    pooled_url = (
+        "postgresql://user:pass@ep-demo-pooler.us-east-2.aws.neon.tech/"
+        "neondb?sslmode=require&channel_binding=require"
+    )
+    unpooled_url = (
+        "postgresql://user:pass@ep-demo.us-east-2.aws.neon.tech/"
+        "neondb?sslmode=require&channel_binding=require"
+    )
+    expected_unpooled_url = (
+        "postgresql+psycopg://user:pass@ep-demo.us-east-2.aws.neon.tech/"
+        "neondb?sslmode=require&channel_binding=require"
+    )
+
+    class DummyDirectEngine:
+        def __init__(self) -> None:
+            self.disposed = False
+
+        def dispose(self) -> None:
+            self.disposed = True
+
+    built_urls: list[str] = []
+    created_binds: list[object] = []
+    dummy_engine = DummyDirectEngine()
+
+    def spy_build_engine(url: str):
+        built_urls.append(url)
+        return dummy_engine
+
+    def spy_create_all(*, bind):
+        created_binds.append(bind)
+
+    monkeypatch.setenv("DATABASE_URL", pooled_url)
+    monkeypatch.setenv("DATABASE_URL_UNPOOLED", unpooled_url)
+    monkeypatch.setattr(app_db, "_build_engine", spy_build_engine)
+    monkeypatch.setattr(app_db.Base.metadata, "create_all", spy_create_all)
+
+    app_db.init_db()
+    assert built_urls == [expected_unpooled_url]
+    assert created_binds == [dummy_engine]
+    assert dummy_engine.disposed is True
+
+    # When DATABASE_URL is sqlite, DATABASE_URL_UNPOOLED must not trigger a Postgres DDL connection.
+    built_urls.clear()
+    created_binds.clear()
+    sqlite_file = tmp_path / "local.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{sqlite_file}")
+    monkeypatch.setattr(app_db, "get_engine", lambda: "sqlite-engine")
+
+    app_db.init_db()
+    assert built_urls == []
+    assert created_binds == ["sqlite-engine"]

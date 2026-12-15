@@ -81,6 +81,19 @@ def init_db() -> None:
     """Initialize database tables for the current DATABASE_URL."""
     import app.models  # noqa: F401
 
+    settings = get_settings()
+    if (
+        settings.database_url.startswith("postgresql")
+        and settings.database_url_unpooled
+        and settings.database_url_unpooled != settings.database_url
+    ):
+        direct_engine = _build_engine(settings.database_url_unpooled)
+        try:
+            Base.metadata.create_all(bind=direct_engine)
+        finally:
+            direct_engine.dispose()
+        return
+
     engine = get_engine()
     Base.metadata.create_all(bind=engine)
 
